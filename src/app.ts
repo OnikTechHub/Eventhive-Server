@@ -2,6 +2,7 @@ import express, { type Express } from 'express';
 import { pool } from './config/db';
 import { errorMiddleware, notFoundHandler } from './middleware/error.middleware';
 import authRouter from './modules/auth/auth.route';
+import eventRouter from './modules/event/event.route';
 
 export const app: Express = express();
 
@@ -33,6 +34,7 @@ app.get('/health', async (_req, res) => {
 });
 
 app.use('/api/v1/auth', authRouter);
+app.use('/api/v1/events', eventRouter);
 
 app.use(notFoundHandler);
 app.use(errorMiddleware);

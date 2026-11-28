@@ -1,11 +1,12 @@
 import { env } from './config/env';
 import app from './app';
-import { initUsersTable, pool } from './config/db';
+import { initEventsTable, initUsersTable, pool } from './config/db';
 
 async function startServer(): Promise<void> {
   try {
     await initUsersTable();
-    console.log('Users table is ready.');
+    await initEventsTable();
+    console.log('Database tables are ready.');
 
     const server = app.listen(env.PORT, () => {
       console.log(`Eventhive Server running on port ${env.PORT} (${env.NODE_ENV})`);

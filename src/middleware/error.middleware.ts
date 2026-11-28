@@ -54,6 +54,14 @@ export function errorMiddleware(
     return;
   }
 
+  if (typeof err === 'object' && err !== null && 'code' in err && err.code === '23503') {
+    res.status(400).json({
+      success: false,
+      message: 'Invalid reference ID',
+    });
+    return;
+  }
+
   console.error('Unhandled error:', err instanceof Error ? err.message : 'Unknown error');
 
   res.status(500).json({
