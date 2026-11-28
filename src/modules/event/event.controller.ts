@@ -1,6 +1,26 @@
 import type { Request, Response } from 'express';
-import { createEventService, getEventsService } from './event.service';
-import { createEventSchema } from './event.validation';
+import { AppError } from '../../utils/appError';
+import {
+  createEventService,
+  deleteEventService,
+  getEventByIdService,
+  getEventsService,
+  updateEventService,
+} from './event.service';
+import { createEventSchema, updateEventSchema } from './event.validation';
+
+function parseEventId(rawId: string | string[] | undefined): number {
+  if (typeof rawId !== 'string' || !/^\d+$/.test(rawId)) {
+    throw new AppError('Invalid event id', 400);
+  }
+
+  const id = Number(rawId);
+  if (!Number.isSafeInteger(id) || id <= 0) {
+    throw new AppError('Invalid event id', 400);
+  }
+
+  return id;
+}
 
 export async function createEvent(req: Request, res: Response): Promise<void> {
   const validatedData = createEventSchema.parse(req.body ?? {});
@@ -24,5 +44,39 @@ export async function getEvents(req: Request, res: Response): Promise<void> {
     success: true,
     message: 'Events retrieved successfully',
     data: events,
+  });
+}
+
+export async function getEventById(req: Request, res: Response): Promise<void> {
+  const eventId = parseEventId(req.params.id);
+  const event = await getEventByIdService(eventId);
+
+  res.status(200).json({
+    success: true,
+    message: 'Event retrieved successfully',
+    data: event,
+  });
+}
+
+export async function updateEvent(req: Request, res: Response): Promise<void> {
+  const eventId = parseEventId(req.params.id);
+  const validatedData = updateEventSchema.parse(req.body ?? {});
+  const updatedEvent = await updateEventService(eventId, validatedData);
+
+  res.status(200).json({
+    success: true,
+    message: 'Event updated successfully',
+    data: updatedEvent,
+  });
+}
+
+export async function deleteEvent(req: Request, res: Response): Promise<void> {
+  const eventId = parseEventId(req.params.id);
+  await deleteEventService(eventId);
+
+  res.status(200).json({
+    success: true,
+    message: 'Event deleted successfully',
+    data: null,
   });
 }
