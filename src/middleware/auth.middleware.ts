@@ -26,9 +26,19 @@ export const authenticate = (req: Request, _res: Response, next: NextFunction): 
   try {
     // jwt verify kore req.user e id ar role bosabo
     const payload = jwt.verify(token, env.JWT_SECRET) as {
-      id: number;
-      role: 'attendee' | 'organizer';
+      id?: number;
+      role?: 'attendee' | 'organizer';
     };
+
+    if (
+      !payload ||
+      typeof payload !== 'object' ||
+      typeof payload.id !== 'number' ||
+      (payload.role !== 'attendee' && payload.role !== 'organizer')
+    ) {
+      next(new AppError('Unauthorized', 401));
+      return;
+    }
 
     req.user = {
       id: payload.id,
