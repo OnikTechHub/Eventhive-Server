@@ -15,7 +15,6 @@ export const createEventSchema = z.object({
     .int('Total seats must be an integer')
     .positive('Total seats must be greater than 0'),
   price: z.number().nonnegative('Price must be 0 or greater'),
-  organizer_id: z.number().int().positive().optional(),
 });
 
 export type CreateEventInput = z.infer<typeof createEventSchema>;

@@ -161,16 +161,23 @@ export async function getEventByIdService(eventId: number): Promise<EventWithOrg
 
 export async function updateEventService(
   eventId: number,
-  input: UpdateEventInput
+  input: UpdateEventInput,
+  organizerId: number
 ): Promise<EventRow> {
   // check if event exists
-  const existing = await pool.query<{ id: number }>(
-    'SELECT id FROM events WHERE id = $1',
+  const existing = await pool.query<{ id: number; organizer_id: number }>(
+    'SELECT id, organizer_id FROM events WHERE id = $1',
     [eventId]
   );
 
-  if (existing.rows.length === 0) {
+  const event = existing.rows[0];
+  if (!event) {
     throw new AppError('Event not found', 404);
+  }
+
+  // check event owner
+  if (event.organizer_id !== organizerId) {
+    throw new AppError('Forbidden: you can only manage your own events', 403);
   }
 
   const fields: string[] = [];
@@ -227,15 +234,21 @@ export async function updateEventService(
   return result.rows[0];
 }
 
-export async function deleteEventService(eventId: number): Promise<void> {
+export async function deleteEventService(eventId: number, organizerId: number): Promise<void> {
   // check if event exists
-  const existing = await pool.query<{ id: number }>(
-    'SELECT id FROM events WHERE id = $1',
+  const existing = await pool.query<{ id: number; organizer_id: number }>(
+    'SELECT id, organizer_id FROM events WHERE id = $1',
     [eventId]
   );
 
-  if (existing.rows.length === 0) {
+  const event = existing.rows[0];
+  if (!event) {
     throw new AppError('Event not found', 404);
+  }
+
+  // check event owner
+  if (event.organizer_id !== organizerId) {
+    throw new AppError('Forbidden: you can only manage your own events', 403);
   }
 
   const { bookingCount } = await getConfirmedBookingsStats(eventId);

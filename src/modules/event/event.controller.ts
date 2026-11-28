@@ -23,11 +23,12 @@ function parseEventId(rawId: string | string[] | undefined): number {
 }
 
 export async function createEvent(req: Request, res: Response): Promise<void> {
+  if (!req.user) {
+    throw new AppError('Unauthorized', 401);
+  }
+
   const validatedData = createEventSchema.parse(req.body ?? {});
-
-  const organizerId = req.user?.id ?? validatedData.organizer_id ?? 1;
-
-  const event = await createEventService(validatedData, organizerId);
+  const event = await createEventService(validatedData, req.user.id);
 
   res.status(201).json({
     success: true,
@@ -59,9 +60,13 @@ export async function getEventById(req: Request, res: Response): Promise<void> {
 }
 
 export async function updateEvent(req: Request, res: Response): Promise<void> {
+  if (!req.user) {
+    throw new AppError('Unauthorized', 401);
+  }
+
   const eventId = parseEventId(req.params.id);
   const validatedData = updateEventSchema.parse(req.body ?? {});
-  const updatedEvent = await updateEventService(eventId, validatedData);
+  const updatedEvent = await updateEventService(eventId, validatedData, req.user.id);
 
   res.status(200).json({
     success: true,
@@ -71,8 +76,12 @@ export async function updateEvent(req: Request, res: Response): Promise<void> {
 }
 
 export async function deleteEvent(req: Request, res: Response): Promise<void> {
+  if (!req.user) {
+    throw new AppError('Unauthorized', 401);
+  }
+
   const eventId = parseEventId(req.params.id);
-  await deleteEventService(eventId);
+  await deleteEventService(eventId, req.user.id);
 
   res.status(200).json({
     success: true,

@@ -6,10 +6,10 @@ async function startServer(): Promise<void> {
   try {
     await initUsersTable();
     await initEventsTable();
-    console.log('Database tables are ready.');
+    console.log('Database connected');
 
     const server = app.listen(env.PORT, () => {
-      console.log(`Eventhive Server running on port ${env.PORT} (${env.NODE_ENV})`);
+      console.log(`Server is running on http://localhost:${env.PORT}`);
     });
 
     const shutdown = (signal: string): void => {
