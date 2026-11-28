@@ -13,13 +13,18 @@ export interface BookingRow {
   updated_at: Date;
 }
 
-export interface BookingWithEvent extends BookingRow {
+export interface BookingWithEvent {
+  id: number;
   event: {
     id: number;
     title: string;
     date: Date;
     location: string;
   };
+  tickets_booked: number;
+  total_price: string;
+  status: 'confirmed' | 'cancelled';
+  created_at: Date;
 }
 
 export async function createBookingService(
@@ -90,7 +95,12 @@ export async function createBookingService(
 }
 
 export async function getMyBookingsService(attendeeId: number): Promise<BookingWithEvent[]> {
-  interface BookingJoinRow extends BookingRow {
+  interface BookingJoinRow {
+    id: number;
+    tickets_booked: number;
+    total_price: string;
+    status: 'confirmed' | 'cancelled';
+    created_at: Date;
     evt_id: number;
     evt_title: string;
     evt_date: Date;
@@ -100,13 +110,10 @@ export async function getMyBookingsService(attendeeId: number): Promise<BookingW
   const result = await pool.query<BookingJoinRow>(
     `SELECT
        b.id,
-       b.event_id,
-       b.attendee_id,
        b.tickets_booked,
        b.total_price,
        b.status,
        b.created_at,
-       b.updated_at,
        e.id AS evt_id,
        e.title AS evt_title,
        e.date AS evt_date,
@@ -118,14 +125,18 @@ export async function getMyBookingsService(attendeeId: number): Promise<BookingW
     [attendeeId]
   );
 
-  return result.rows.map(({ evt_id, evt_title, evt_date, evt_location, ...booking }) => ({
-    ...booking,
+  return result.rows.map((row) => ({
+    id: row.id,
     event: {
-      id: evt_id,
-      title: evt_title,
-      date: evt_date,
-      location: evt_location,
+      id: row.evt_id,
+      title: row.evt_title,
+      date: row.evt_date,
+      location: row.evt_location,
     },
+    tickets_booked: row.tickets_booked,
+    total_price: row.total_price,
+    status: row.status,
+    created_at: row.created_at,
   }));
 }
 
