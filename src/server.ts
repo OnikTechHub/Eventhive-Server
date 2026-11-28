@@ -1,11 +1,12 @@
 import { env } from './config/env';
 import app from './app';
-import { initEventsTable, initUsersTable, pool } from './config/db';
+import { initBookingsTable, initEventsTable, initUsersTable, pool } from './config/db';
 
 async function startServer(): Promise<void> {
   try {
     await initUsersTable();
     await initEventsTable();
+    await initBookingsTable();
     console.log('Database connected');
 
     const server = app.listen(env.PORT, () => {
