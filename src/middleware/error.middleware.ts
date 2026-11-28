@@ -62,6 +62,14 @@ export function errorMiddleware(
     return;
   }
 
+  if (typeof err === 'object' && err !== null && 'code' in err && err.code === '22003') {
+    res.status(400).json({
+      success: false,
+      message: 'Invalid input',
+    });
+    return;
+  }
+
   console.error('Unhandled error:', err instanceof Error ? err.message : 'Unknown error');
 
   res.status(500).json({
