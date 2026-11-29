@@ -1,12 +1,10 @@
 import { env } from './config/env';
 import app from './app';
-import { initBookingsTable, initEventsTable, initUsersTable, pool } from './config/db';
+import { initDatabase, pool } from './config/db';
 
 async function startServer(): Promise<void> {
   try {
-    await initUsersTable();
-    await initEventsTable();
-    await initBookingsTable();
+    await initDatabase();
     console.log('Database connected');
 
     const server = app.listen(env.PORT, () => {
@@ -30,4 +28,8 @@ async function startServer(): Promise<void> {
   }
 }
 
-void startServer();
+if (!process.env.VERCEL) {
+  void startServer();
+}
+
+export default app;

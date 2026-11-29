@@ -1,8 +1,15 @@
-import { Pool } from 'pg';
+import { Pool, type PoolClient } from 'pg';
 import { env } from './env';
+
+const isLocalDb =
+  env.DATABASE_URL.includes('localhost') || env.DATABASE_URL.includes('127.0.0.1');
 
 export const pool = new Pool({
   connectionString: env.DATABASE_URL,
+  ssl:
+    isLocalDb || env.DATABASE_URL.includes('sslmode=disable')
+      ? false
+      : { rejectUnauthorized: false },
 });
 
 pool.on('error', (err) => {
@@ -10,8 +17,8 @@ pool.on('error', (err) => {
 });
 
 // users table na thakle create korbe
-export async function initUsersTable(): Promise<void> {
-  await pool.query(`
+export async function initUsersTable(db: Pool | PoolClient = pool): Promise<void> {
+  await db.query(`
     CREATE TABLE IF NOT EXISTS users (
       id SERIAL PRIMARY KEY,
       name VARCHAR(150) NOT NULL,
@@ -25,8 +32,8 @@ export async function initUsersTable(): Promise<void> {
 }
 
 // create events table if not exists
-export async function initEventsTable(): Promise<void> {
-  await pool.query(`
+export async function initEventsTable(db: Pool | PoolClient = pool): Promise<void> {
+  await db.query(`
     CREATE TABLE IF NOT EXISTS events (
       id SERIAL PRIMARY KEY,
       title VARCHAR(200) NOT NULL,
@@ -46,8 +53,8 @@ export async function initEventsTable(): Promise<void> {
 }
 
 // create bookings table if not exists
-export async function initBookingsTable(): Promise<void> {
-  await pool.query(`
+export async function initBookingsTable(db: Pool | PoolClient = pool): Promise<void> {
+  await db.query(`
     CREATE TABLE IF NOT EXISTS bookings (
       id SERIAL PRIMARY KEY,
       event_id INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE,
@@ -59,4 +66,32 @@ export async function initBookingsTable(): Promise<void> {
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
   `);
+}
+
+let initPromise: Promise<void> | null = null;
+
+export function initDatabase(): Promise<void> {
+  if (!initPromise) {
+    initPromise = (async () => {
+      const client = await pool.connect();
+      try {
+        await client.query('BEGIN');
+        await client.query('SELECT pg_advisory_xact_lock(984512)');
+        await initUsersTable(client);
+        await initEventsTable(client);
+        await initBookingsTable(client);
+        await client.query('COMMIT');
+      } catch (err) {
+        await client.query('ROLLBACK');
+        throw err;
+      } finally {
+        client.release();
+      }
+    })().catch((err) => {
+      initPromise = null;
+      throw err;
+    });
+  }
+
+  return initPromise;
 }

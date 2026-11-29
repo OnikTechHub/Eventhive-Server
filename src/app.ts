@@ -1,5 +1,5 @@
 import express, { type Express } from 'express';
-import { pool } from './config/db';
+import { initDatabase, pool } from './config/db';
 import { errorMiddleware, notFoundHandler } from './middleware/error.middleware';
 import authRouter from './modules/auth/auth.route';
 import bookingRouter from './modules/booking/booking.route';
@@ -19,6 +19,7 @@ app.get('/', (_req, res) => {
 
 app.get('/health', async (_req, res) => {
   try {
+    await initDatabase();
     await pool.query('SELECT 1');
     res.status(200).json({
       success: true,
@@ -32,6 +33,11 @@ app.get('/health', async (_req, res) => {
       database: 'disconnected',
     });
   }
+});
+
+app.use('/api/v1', async (_req, _res, next) => {
+  await initDatabase();
+  next();
 });
 
 app.use('/api/v1/auth', authRouter);
