@@ -1,13 +1,16 @@
 import { Pool, type PoolClient } from 'pg';
-import { env } from './env';
+import { env, envError } from './env';
 
 const isLocalDb =
   env.DATABASE_URL.includes('localhost') || env.DATABASE_URL.includes('127.0.0.1');
 
 export const pool = new Pool({
-  connectionString: env.DATABASE_URL,
+  connectionString: env.DATABASE_URL || undefined,
+  max: 10,
+  idleTimeoutMillis: 30000,
+  connectionTimeoutMillis: 10000,
   ssl:
-    isLocalDb || env.DATABASE_URL.includes('sslmode=disable')
+    !env.DATABASE_URL || isLocalDb || env.DATABASE_URL.includes('sslmode=disable')
       ? false
       : { rejectUnauthorized: false },
 });
@@ -71,8 +74,28 @@ export async function initBookingsTable(db: Pool | PoolClient = pool): Promise<v
 let initPromise: Promise<void> | null = null;
 
 export function initDatabase(): Promise<void> {
+  if (envError) {
+    return Promise.reject(new Error(envError));
+  }
+
   if (!initPromise) {
     initPromise = (async () => {
+      const check = await pool.query<{
+        users_tbl: string | null;
+        events_tbl: string | null;
+        bookings_tbl: string | null;
+      }>(`
+        SELECT
+          to_regclass('public.users') AS users_tbl,
+          to_regclass('public.events') AS events_tbl,
+          to_regclass('public.bookings') AS bookings_tbl
+      `);
+
+      const row = check.rows[0];
+      if (row?.users_tbl && row?.events_tbl && row?.bookings_tbl) {
+        return;
+      }
+
       const client = await pool.connect();
       try {
         await client.query('BEGIN');
@@ -82,7 +105,11 @@ export function initDatabase(): Promise<void> {
         await initBookingsTable(client);
         await client.query('COMMIT');
       } catch (err) {
-        await client.query('ROLLBACK');
+        try {
+          await client.query('ROLLBACK');
+        } catch {
+          // ignore rollback error if connection dropped
+        }
         throw err;
       } finally {
         client.release();
