@@ -26,7 +26,7 @@ A modular RESTful backend API for **EventHive**, an event and ticket booking pla
 - **Live API Base URL:** [https://eventhive-server-sage.vercel.app](https://eventhive-server-sage.vercel.app)
 - **Health Check Endpoint:** [https://eventhive-server-sage.vercel.app/health](https://eventhive-server-sage.vercel.app/health)
 - **GitHub Repository:** [https://github.com/OnikTechHub/Eventhive-Server](https://github.com/OnikTechHub/Eventhive-Server)
-- **Technical Interview Video:** 
+- **Technical Interview Video:** https://drive.google.com/file/d/1rbfjxjuiplww4RX1jbG-0dynAPWdZWVn/view?usp=drive_link
 
 ---
 
